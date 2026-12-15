@@ -141,6 +141,12 @@ with st.sidebar:
     kik_opts = sorted(df_all["status_kik_dgip"].unique().tolist())
     sel_kik = st.multiselect("Status KIK DJKI", kik_opts, default=kik_opts)
 
+    if "tingkat_validasi_sumber" in df_all.columns:
+        val_opts = sorted(df_all["tingkat_validasi_sumber"].unique().tolist())
+        sel_val = st.multiselect("Tingkat Validasi Sumber", val_opts, default=val_opts)
+    else:
+        sel_val = None
+
     st.divider()
     base_url = st.text_input(
         "Base URL Aplikasi (untuk QR Code)",
@@ -157,6 +163,7 @@ df_filt = df_all[
     & df_all["unsur_visual"].isin(sel_vis)
     & df_all["status_filosofi"].isin(sel_fil)
     & df_all["status_kik_dgip"].isin(sel_kik)
+    & (df_all["tingkat_validasi_sumber"].isin(sel_val) if sel_val is not None else True)
 ].copy()
 
 # ---------------------------------------------------------
@@ -396,9 +403,13 @@ with tab_dash:
 
     # Gap prioritization table
     st.markdown("#### 📋 Daftar Prioritas Digitalisasi Motif (Diurutkan dari IKDB Terendah)")
-    prio_df = df_filt[
-        ["motif_id", "nama_motif", "kategori_utama", "unsur_visual", "status_filosofi", "status_sejarah", "status_kik_dgip", "ikdb_skor_persen"]
-    ].sort_values(["ikdb_skor_persen", "motif_id"])
+    prio_cols = [
+        "motif_id", "nama_motif", "kategori_utama", "unsur_visual",
+        "status_filosofi", "status_sejarah", "status_kik_dgip",
+        "tingkat_validasi_sumber", "ikdb_skor_persen"
+    ]
+    prio_cols = [c for c in prio_cols if c in df_filt.columns]
+    prio_df = df_filt[prio_cols].sort_values(["ikdb_skor_persen", "motif_id"])
     st.dataframe(prio_df, width="stretch", hide_index=True)
 
 # =========================================================
@@ -432,7 +443,12 @@ with tab_cat:
         st.write("")
 
         if lang == "Indonesia":
-            st.markdown(f"**Unsur Visual:** {row['unsur_visual']}  \n**Pewarnaan Khas:** {row['pewarnaan_khas']}  \n**Sentra Terkait (Anonim):** {row['sentra_terkait']}")
+            st.markdown(
+                f"**Unsur Visual:** {row['unsur_visual']}  \n"
+                f"**Pewarnaan Khas:** {row['pewarnaan_khas']}  \n"
+                f"**Sentra Terkait (Anonim):** {row['sentra_terkait']}  \n"
+                f"**Tingkat Validasi:** {row.get('tingkat_validasi_sumber', '-')}"
+            )
             st.markdown("**Filosofi & Makna Budaya:**")
             if row["kelengkapan_filosofi"] == 1:
                 st.success(row["filosofi_id"])
