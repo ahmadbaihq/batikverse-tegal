@@ -551,16 +551,16 @@ with tab_data:
     st.latex(r"IKDB = \frac{\sum_{j=1}^{5} I_j}{5} \times 100\%")
     st.markdown(
         """
-        Setiap motif dievaluasi berdasarkan **5 indikator biner objektif** (masing-masing berbobot 20%):
-        1. `kelengkapan_nama_kategori`: Nama motif & kategori utama teridentifikasi jelas.
-        2. `kelengkapan_filosofi`: Penjelasan makna filosofis tersedia dari jurnal/lembaga kredibel (bukan *Belum Terdokumentasi*).
-        3. `kelengkapan_sejarah`: Konteks asal-usul/tradisi lokal terdokumentasi.
-        4. `kelengkapan_tercatat_kik`: Terlacak tercatat spesifik pada Pangkalan Data KIK DJKI (`dgip.go.id`).
-        5. `kelengkapan_sumber_ilmiah`: Memiliki rujukan primer ber-DOI atau portal resmi pemerintah.
+        Setiap motif dievaluasi secara objektif menggunakan **5 indikator biner** ($I_j \\in \\{0, 1\\}$, masing-masing berbobot setara **20%**):
+        1. **`kelengkapan_nama_kategori` ($I_1$):** Bernilai `1` bila nama motif dan klasifikasi kategori utamanya teridentifikasi jelas.
+        2. **`kelengkapan_filosofi` ($I_2$):** Bernilai `1` **hanya** apabila penjelasan makna filosofis dikutip langsung dari jurnal ilmiah, Pangkalan Data KIK DJKI, atau portal resmi Pemda/RRI (bukan ekstrapolasi makna umum atau berstatus *Belum Terdokumentasi*).
+        3. **`kelengkapan_sejarah` ($I_3$):** Bernilai `1` **hanya** bila konteks sejarah/asal-usul penciptaan terdokumentasi di sumber primer/resmi (sekadar klasifikasi inventaris tetap bernilai `0`).
+        4. **`kelengkapan_tercatat_kik` ($I_4$):** Bernilai `1` bila terlacak tercatat spesifik pada Pangkalan Data KIK DJKI (`kikomunal-indonesia.dgip.go.id`).
+        5. **`kelengkapan_sumber_ilmiah` ($I_5$):** Bernilai `1` bila memiliki rujukan primer ber-DOI, KIK DJKI, atau portal resmi pemerintah (`tegalkota.go.id`).
 
-        **Catatan Etika & Privasi:** Mengikuti *Guidebook AI & Coding Dashboard Challenge 2026*, seluruh data
-        pengrajin dianonimkan ke tingkat sentra (`Sentra Bengle`, `Sentra Kab. Tegal`, dll.) tanpa menampilkan nama
-        pribadi, nomor telepon, atau alamat rumah.
+        **Keterbatasan & Transparansi Metodologis:** IKDB merupakan **indeks operasional komparatif** (bukan standar baku Kemendikbud/UNESCO) dengan pembobotan setara agar mudah diaudit ulang; penimbangan bobot ahli dapat disesuaikan pada pengembangan lanjutan bersama Dinas Kebudayaan dan pengrajin.
+
+        **Catatan Etika & Privasi:** Mengikuti *Guidebook AI & Coding Dashboard Challenge 2026*, seluruh data pengrajin dianonimkan ke tingkat sentra (`Sentra Bengle`, `Sentra Kota Tegal`, dll.) tanpa menampilkan nama pribadi, nomor telepon, atau alamat rumah.
         """
     )
 
