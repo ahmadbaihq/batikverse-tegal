@@ -9,6 +9,11 @@
 3. **AI Cultural & Insight Assistant (Grounded):** Pencarian berbasis TF-IDF (*scikit-learn*) yang hanya menjawab dari basis data terverifikasi dan jujur menyatakan `"Belum Terdokumentasi"` apabila informasi belum tersedia.
 4. **Transparansi Sumber & Privasi:** Seluruh entri pengrajin dianonimkan ke tingkat sentra tanpa data pribadi sensitif.
 
+## Dokumentasi Audit & Kesiapan Lomba (`docs/`)
+* [Audit Validitas 25 Motif (1-per-1)](docs/AUDIT_VALIDITAS_25_MOTIF.md) — verifikasi sumber primer (*Wicara* Undip 2025, *Publicomm* UPS Tegal 2025, KIK DJKI) dan pemisahan fakta vs interpretasi.
+* [Panduan Tanya Jawab Juri (Q&A Defense)](docs/PERSIAPAN_TANYA_JAWAB_JURI.md) — penjelasan metrik **IKDB 69,6%**, keterbatasan pembobotan, dan integritas data.
+* [Skrip Demo 3 Menit](SKRIP_DEMO_3_MENIT.md) — naskah demonstrasi video & final.
+
 ## Cara Menjalankan Lokal
 ```bash
 pip install -r requirements.txt
