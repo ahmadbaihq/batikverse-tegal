@@ -1,6 +1,7 @@
 # BATIKVERSE — Digitalisasi, Analitik Warisan Budaya & Asisten AI Batik Tegalan
 
 **Subtema:** Pariwisata dan Budaya *(AI & Coding Dashboard Challenge — Festival & Expo Sains Data Nasional 2026)*  
+**Live Demo:** https://ahmadbaihq-batikverse-tegal-app-vi71av.streamlit.app/  
 **Alur Utama:** `Data Terverifikasi → Informasi Budaya → Insight Kesenjangan → Solusi Pelestarian`
 
 ## Fitur Utama

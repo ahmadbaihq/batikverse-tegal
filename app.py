@@ -77,10 +77,14 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 
 
-@st.cache_data
-def load_data():
-    motifs_df = pd.read_csv(os.path.join(DATA_DIR, "batik_tegalan_motifs.csv"))
-    sources_df = pd.read_csv(os.path.join(DATA_DIR, "batik_tegalan_sources.csv"))
+MOTIFS_CSV = os.path.join(DATA_DIR, "batik_tegalan_motifs.csv")
+SOURCES_CSV = os.path.join(DATA_DIR, "batik_tegalan_sources.csv")
+
+
+@st.cache_data(ttl=60)
+def load_data(motifs_mtime: float, sources_mtime: float):
+    motifs_df = pd.read_csv(MOTIFS_CSV)
+    sources_df = pd.read_csv(SOURCES_CSV)
     motifs_df["status_filosofi"] = motifs_df["kelengkapan_filosofi"].map(
         {1: "Terdokumentasi", 0: "Belum Terdokumentasi"}
     )
@@ -90,26 +94,27 @@ def load_data():
     return motifs_df, sources_df
 
 
-df_all, df_sources = load_data()
+_data_version = (os.path.getmtime(MOTIFS_CSV), os.path.getmtime(SOURCES_CSV))
+df_all, df_sources = load_data(*_data_version)
 
 
 @st.cache_resource
-def build_retriever(df: pd.DataFrame):
+def build_retriever(_df: pd.DataFrame, cache_key):
     corpus = (
-        df["nama_motif"] + " | "
-        + df["kategori_utama"] + " | "
-        + df["unsur_visual"] + " | "
-        + df["filosofi_id"] + " | "
-        + df["sejarah_asal"] + " | "
-        + df["sentra_terkait"] + " | "
-        + df["status_kik_dgip"]
+        _df["nama_motif"] + " | "
+        + _df["kategori_utama"] + " | "
+        + _df["unsur_visual"] + " | "
+        + _df["filosofi_id"] + " | "
+        + _df["sejarah_asal"] + " | "
+        + _df["sentra_terkait"] + " | "
+        + _df["status_kik_dgip"]
     ).tolist()
     vec = TfidfVectorizer(ngram_range=(1, 2))
     mat = vec.fit_transform(corpus)
     return vec, mat
 
 
-vectorizer, tfidf_matrix = build_retriever(df_all)
+vectorizer, tfidf_matrix = build_retriever(df_all, _data_version)
 
 
 def make_qr_png(url_text: str) -> bytes:
@@ -150,7 +155,7 @@ with st.sidebar:
     st.divider()
     base_url = st.text_input(
         "Base URL Aplikasi (untuk QR Code)",
-        value="https://batikverse-tegal.streamlit.app",
+        value="https://ahmadbaihq-batikverse-tegal-app-vi71av.streamlit.app",
         help="Ganti dengan URL Streamlit Anda setelah deploy agar QR Code langsung mengarah ke katalog motif.",
     )
     st.caption(
