@@ -1,5 +1,7 @@
+import html
 import io
 import os
+import re
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -30,6 +32,12 @@ st.markdown(
     .angka {font-size: 1.7rem; font-weight: 700; color: #a63a2b;}
     .badge-ok, .badge-warn, .badge-kik {padding: 2px 8px; border-radius: 4px; font-size: .8rem; border: 1px solid currentColor;}
     .badge-ok {color: #2f6b47;} .badge-warn {color: #a63a2b;} .badge-kik {color: #1f2a44;}
+    .motif {font-size: 2.4rem; font-weight: 700; color: #1f2a44; line-height: 1.15;}
+    .info {color: #5b6170; margin: .2rem 0 1rem;}
+    .cerita {font-size: 1.15rem; line-height: 1.75; max-width: 40rem; margin-bottom: 1.4rem;}
+    .hampa {color: #8a8f9a; font-style: italic;}
+    .warna {display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 1.4rem; font-size: .8rem;}
+    .warna i {display: block; width: 64px; height: 40px; border: 1px solid #0002; margin-bottom: 4px;}
     </style>
     """,
     unsafe_allow_html=True,
@@ -97,20 +105,20 @@ with st.sidebar:
     lang = st.radio("Bahasa Katalog / Catalog Language", ["Indonesia", "English"], horizontal=True)
 
     kat_opts = sorted(df_all["kategori_utama"].unique().tolist())
-    sel_kat = st.multiselect("Kategori Motif", kat_opts, default=kat_opts)
+    sel_kat = st.multiselect("Kategori Motif", kat_opts, default=[], placeholder="Semua")
 
     vis_opts = sorted(df_all["unsur_visual"].unique().tolist())
-    sel_vis = st.multiselect("Unsur Visual", vis_opts, default=vis_opts)
+    sel_vis = st.multiselect("Unsur Visual", vis_opts, default=[], placeholder="Semua")
 
     fil_opts = ["Terdokumentasi", "Belum Terdokumentasi"]
-    sel_fil = st.multiselect("Status Filosofi", fil_opts, default=fil_opts)
+    sel_fil = st.multiselect("Status Filosofi", fil_opts, default=[], placeholder="Semua")
 
     kik_opts = sorted(df_all["status_kik_dgip"].unique().tolist())
-    sel_kik = st.multiselect("Status KIK DJKI", kik_opts, default=kik_opts)
+    sel_kik = st.multiselect("Status KIK DJKI", kik_opts, default=[], placeholder="Semua")
 
     if "tingkat_validasi_sumber" in df_all.columns:
         val_opts = sorted(df_all["tingkat_validasi_sumber"].unique().tolist())
-        sel_val = st.multiselect("Tingkat Validasi Sumber", val_opts, default=val_opts)
+        sel_val = st.multiselect("Tingkat Validasi Sumber", val_opts, default=[], placeholder="Semua")
     else:
         sel_val = None
 
@@ -126,11 +134,11 @@ with st.sidebar:
     )
 
 df_filt = df_all[
-    df_all["kategori_utama"].isin(sel_kat)
-    & df_all["unsur_visual"].isin(sel_vis)
-    & df_all["status_filosofi"].isin(sel_fil)
-    & df_all["status_kik_dgip"].isin(sel_kik)
-    & (df_all["tingkat_validasi_sumber"].isin(sel_val) if sel_val is not None else True)
+    df_all["kategori_utama"].isin(sel_kat or kat_opts)
+    & df_all["unsur_visual"].isin(sel_vis or vis_opts)
+    & df_all["status_filosofi"].isin(sel_fil or fil_opts)
+    & df_all["status_kik_dgip"].isin(sel_kik or kik_opts)
+    & (df_all["tingkat_validasi_sumber"].isin(sel_val or val_opts) if sel_val is not None else True)
 ].copy()
 
 # ---------------------------------------------------------
@@ -262,109 +270,81 @@ with tab_dash:
 # TAB 2: DIGITAL HERITAGE CATALOG & QR CODE
 # =========================================================
 with tab_cat:
-    st.markdown("#### 🏺 Katalog Digital Motif Batik Tegalan & Generator QR Heritage")
-    motif_names = df_filt["motif_id"] + " — " + df_filt["nama_motif"]
-    default_idx = 0
-    if query_motif:
-        matches = [i for i, val in enumerate(df_filt["motif_id"]) if val == query_motif]
-        if matches:
-            default_idx = matches[0]
-
-    selected_label = st.selectbox("Pilih Motif Batik Tegalan", motif_names.tolist(), index=default_idx)
-    sel_id = selected_label.split(" — ")[0]
+    nama = dict(zip(df_filt["motif_id"], df_filt["nama_motif"]))
+    ids = list(nama)
+    sel_id = st.selectbox("Cari motif", ids, index=ids.index(query_motif) if query_motif in ids else 0,
+                          format_func=lambda i: f"{nama[i]} ({i})")
     row = df_filt[df_filt["motif_id"] == sel_id].iloc[0]
+    en = lang == "English"
+    e = lambda k: html.escape(str(row[k]))
 
-    left_c, right_c = st.columns([2.2, 1.0])
-    with left_c:
-        st.markdown(f"### {row['nama_motif']} (`{row['motif_id']}`)")
-        badges = (
-            f'<span class="badge-ok">{row["kategori_utama"]}</span> '
-            f'<span class="badge-kik">{row["status_kik_dgip"]}</span> '
-        )
-        if row["kelengkapan_filosofi"] == 1:
-            badges += f'<span class="badge-ok">IKDB: {row["ikdb_skor_persen"]:.0f}%</span>'
-        else:
-            badges += f'<span class="badge-warn">IKDB: {row["ikdb_skor_persen"]:.0f}% (Perlu Verifikasi Lapangan)</span>'
-        st.markdown(badges, unsafe_allow_html=True)
-        st.write("")
+    utama, samping = st.columns([2.4, 1], gap="large")
+    with utama:
+        st.markdown(f'<div class="motif">{e("nama_motif")}</div>'
+                    f'<div class="info">{e("kategori_utama")}, {e("unsur_visual")}</div>', unsafe_allow_html=True)
+        HEX = {"sogan": "#8b5a2b", "biru": "#27477a", "merah bata": "#a4492f", "merah": "#8e2a22",
+               "kuning": "#d3a53a", "hijau": "#3d6b4f", "cokelat": "#6b4a32", "hitam": "#1c1b1f",
+               "putih": "#f4f1e8", "gelap": "#27242c"}
+        chips = ""
+        for w in re.split(r",|&", str(row["pewarnaan_khas"])):
+            kode = next((v for k, v in HEX.items() if k in w.lower()), None)
+            if kode:
+                chips += f'<div><i style="background:{kode}"></i>{html.escape(w.strip())}</div>'
+        st.markdown(f'<div class="warna">{chips}</div>', unsafe_allow_html=True)
+        st.caption("Signature colors (screen approximation)" if en else "Warna khas (perkiraan tampilan di layar)")
 
-        if lang == "Indonesia":
-            st.markdown(
-                f"**Unsur Visual:** {row['unsur_visual']}  \n"
-                f"**Pewarnaan Khas:** {row['pewarnaan_khas']}  \n"
-                f"**Sentra Terkait (Anonim):** {row['sentra_terkait']}  \n"
-                f"**Tingkat Validasi:** {row.get('tingkat_validasi_sumber', '-')}"
-            )
-            st.markdown("**Filosofi & Makna Budaya:**")
-            if row["kelengkapan_filosofi"] == 1:
-                st.success(row["filosofi_id"])
-            else:
-                st.warning("Belum terdokumentasi secara memadai pada sumber publik terbuka. Menjadi prioritas wawancara pengrajin sentra Tegal.")
-            st.markdown("**Sejarah & Asal-Usul:**")
-            st.info(row["sejarah_asal"] if row["kelengkapan_sejarah"] == 1 else "Belum terdokumentasi pada sumber publik terbuka.")
-            st.markdown(f"**Sumber Verifikasi:** `{row['sumber_verifikasi']}`")
-        else:
-            st.markdown(f"**Visual Element:** {row['unsur_visual']}  \n**Signature Palette:** {row['pewarnaan_khas']}  \n**Artisan Cluster (Anonymized):** {row['sentra_terkait']}")
-            st.markdown("**Cultural Philosophy & Meaning:**")
-            if row["kelengkapan_filosofi"] == 1:
-                st.success(row["filosofi_en"])
-            else:
-                st.warning("Not yet documented in open verified literature. Prioritized for field verification with Tegal batik artisans.")
-            st.markdown("**Origin & Context (Indonesian Archive Note):**")
-            st.info(row["sejarah_asal"] if row["kelengkapan_sejarah"] == 1 else "Not yet documented in open sources.")
-            st.markdown(f"**Verified Source:** `{row['sumber_verifikasi']}`")
+        def cerita(judul, teks, ada):
+            kosong = "Not yet documented in open sources." if en else "Belum ada catatan di sumber terbuka. Perlu ditanyakan ke pengrajin."
+            isi = html.escape(str(teks)) if ada else f'<span class="hampa">{kosong}</span>'
+            st.subheader(judul)
+            st.markdown(f'<div class="cerita">{isi}</div>', unsafe_allow_html=True)
 
-    with right_c:
-        qr_target_url = f"{base_url.rstrip('/')}/?motif={row['motif_id']}"
-        qr_bytes = make_qr_png(qr_target_url)
-        st.image(qr_bytes, caption=f"QR Heritage {row['motif_id']} — {row['nama_motif']}", width=220)
-        st.code(qr_target_url, language=None)
-        st.download_button(
-            label="⬇️ Unduh QR Code (PNG)",
-            data=qr_bytes,
-            file_name=f"QR_{row['motif_id']}_{row['nama_motif'].replace(' ', '_')}.png",
-            mime="image/png",
-        )
+        cerita("Philosophy" if en else "Filosofi", row["filosofi_en" if en else "filosofi_id"], row["kelengkapan_filosofi"] == 1)
+        cerita("Origin (in Indonesian)" if en else "Asal-usul", row["sejarah_asal"], row["kelengkapan_sejarah"] == 1)
+        st.caption(f'{"Source" if en else "Sumber"}: {row["sumber_verifikasi"]}')
+
+    with samping:
+        url = f"{base_url.rstrip('/')}/?motif={row['motif_id']}"
+        qr_bytes = make_qr_png(url)
+        st.image(qr_bytes, width=200)
+        st.download_button("Unduh QR", qr_bytes, file_name=f"QR_{row['motif_id']}.png", mime="image/png")
+        st.caption(url)
+        st.divider()
+        for label, key in [("Sentra", "sentra_terkait"), ("Status KIK", "status_kik_dgip"), ("Validasi sumber", "tingkat_validasi_sumber")]:
+            st.markdown(f"**{label}**  \n{row.get(key, '-')}")
+        st.progress(int(row["ikdb_skor_persen"]), text=f"Kelengkapan dokumentasi {row['ikdb_skor_persen']:.0f}%")
 
 # =========================================================
 # TAB 3: AI CULTURAL & INSIGHT ASSISTANT (GROUNDED RAG)
 # =========================================================
 with tab_ai:
-    st.markdown("#### 🤖 AI Cultural & Insight Assistant (*Grounded Retrieval*)")
-    st.caption(
-        "Asisten berbasis retrieval TF-IDF (*scikit-learn*) yang menjawab **hanya dari dataset terverifikasi** "
-        "dan analitik IKDB aktual—tidak mengarang filosofi atau angka fiktif."
-    )
+    st.subheader("Tanya soal batik Tegalan")
+    st.caption("Jawaban dicari dari dataset (TF-IDF, scikit-learn), tidak dikarang. Pencarian mencakup semua motif, tanpa filter samping.")
 
-    sample_qs = [
-        "Apa filosofi motif Beras Mawur?",
-        "Motif apa saja yang belum terdokumentasi filosofinya?",
-        "Jelaskan makna motif Tumbar Bolong dan Semut Runtung",
-        "Kategori mana yang skor IKDB-nya paling rendah?",
-        "Motif mana yang sudah tercatat KIK DJKI?",
-    ]
-    chosen_sample = st.selectbox("Contoh pertanyaan cepat:", ["(Tulis pertanyaan sendiri di bawah)"] + sample_qs)
-    user_q = st.text_input(
-        "Ajukan pertanyaan seputar Batik Tegalan atau hasil analitik:",
-        value="" if chosen_sample.startswith("(") else chosen_sample,
-        placeholder="Misal: Apa makna motif Tahu Aci dan Teh Poci?",
-    )
+    def isi_tanya(q):
+        st.session_state["tanya"] = q
+
+    contoh = ["Apa filosofi Beras Mawur?", "Motif mana yang filosofinya masih kosong?",
+              "Motif mana yang tercatat KIK DJKI?", "Kategori mana yang IKDB-nya terendah?"]
+    for kol, q in zip(st.columns(len(contoh)), contoh):
+        kol.button(q, on_click=isi_tanya, args=(q,), width="stretch")
+    user_q = st.text_input("Pertanyaanmu", key="tanya", placeholder="Contoh: makna motif Semut Runtung")
 
     if user_q.strip():
         q_low = user_q.lower()
         # Analytical intent routing + TF-IDF motif retrieval
         if any(k in q_low for k in ["belum terdokumentasi", "kosong", "gap", "kurang"]):
             missing = df_all[df_all["kelengkapan_filosofi"] == 0][["motif_id", "nama_motif", "kategori_utama", "ikdb_skor_persen"]]
-            st.markdown(f"**Jawaban Analitik Dataset:** Terdapat **{len(missing)} motif** (dari {len(df_all)}) yang filosofinya masih berstatus `Belum Terdokumentasi` di sumber terbuka:")
+            st.markdown(f"Ada **{len(missing)} motif** (dari {len(df_all)}) yang filosofinya masih berstatus `Belum Terdokumentasi` di sumber terbuka:")
             st.dataframe(missing, width="stretch", hide_index=True)
         elif any(k in q_low for k in ["ikdb", "terendah", "tertinggi", "kategori mana", "ringkas"]):
             cat_summary = df_all.groupby("kategori_utama")[["ikdb_skor_persen", "kelengkapan_filosofi", "kelengkapan_sejarah"]].mean().round(2)
             cat_summary["ikdb_skor_persen"] = cat_summary["ikdb_skor_persen"].astype(str) + "%"
-            st.markdown("**Ringkasan Analitik IKDB per Kategori (Data Nyata):**")
+            st.markdown("Rata-rata per kategori:")
             st.dataframe(cat_summary, width="stretch")
         elif any(k in q_low for k in ["kik", "djki", "hki", "tercatat"]):
             kik_df = df_all[df_all["kelengkapan_tercatat_kik"] == 1][["motif_id", "nama_motif", "kategori_utama", "sumber_verifikasi"]]
-            st.markdown(f"**Motif Tercatat Spesifik KIK DJKI ({len(kik_df)} dari {len(df_all)} motif):**")
+            st.markdown(f"{len(kik_df)} dari {len(df_all)} motif tercatat spesifik di KIK DJKI:")
             st.dataframe(kik_df, width="stretch", hide_index=True)
 
         # Grounded TF-IDF retrieval over verified motifs
@@ -372,17 +352,17 @@ with tab_ai:
         sims = cosine_similarity(q_vec, tfidf_matrix).flatten()
         top_idx = sims.argsort()[::-1][:3]
         if sims[top_idx[0]] > 0.05:
-            st.markdown("**Referensi Motif Terverifikasi yang Paling Relevan:**")
+            st.markdown("Motif yang paling berkaitan:")
             for idx in top_idx:
                 if sims[idx] <= 0.04:
                     continue
                 m = df_all.iloc[idx]
-                with st.expander(f"{m['nama_motif']} ({m['kategori_utama']}) — Skor Kemiripan: {sims[idx]:.2f}", expanded=(idx == top_idx[0])):
+                with st.expander(f"{m['nama_motif']} ({m['kategori_utama']})", expanded=(idx == top_idx[0])):
                     if m["kelengkapan_filosofi"] == 1:
                         st.write(f"**Filosofi (ID):** {m['filosofi_id']}")
                         st.write(f"**Philosophy (EN):** {m['filosofi_en']}")
                     else:
-                        st.warning("Filosofi motif ini berstatus **Belum Terdokumentasi** pada basis data terverifikasi. AI tidak akan mengarang penjelasan.")
+                        st.warning("Filosofi motif ini berstatus **Belum Terdokumentasi** pada basis data terverifikasi. ")
                     st.write(f"**Sejarah/Asal:** {m['sejarah_asal']}")
                     st.write(f"**Status KIK:** {m['status_kik_dgip']} | **IKDB:** {m['ikdb_skor_persen']:.0f}%")
                     st.caption(f"Sumber: {m['sumber_verifikasi']}")
@@ -393,31 +373,25 @@ with tab_ai:
 # TAB 4: DATASET, METODOLOGI IKDB & SUMBER
 # =========================================================
 with tab_data:
-    st.markdown("#### 📚 Metodologi Indeks Kelengkapan Dokumentasi Budaya (IKDB)")
-    st.latex(r"IKDB = \frac{\sum_{j=1}^{5} I_j}{5} \times 100\%")
-    st.markdown(
-        """
-        Setiap motif dievaluasi secara objektif menggunakan **5 indikator biner** ($I_j \\in \\{0, 1\\}$, masing-masing berbobot setara **20%**):
-        1. **`kelengkapan_nama_kategori` ($I_1$):** Bernilai `1` bila nama motif dan klasifikasi kategori utamanya teridentifikasi jelas.
-        2. **`kelengkapan_filosofi` ($I_2$):** Bernilai `1` **hanya** apabila penjelasan makna filosofis dikutip langsung dari jurnal ilmiah, Pangkalan Data KIK DJKI, atau portal resmi Pemda/RRI (bukan ekstrapolasi makna umum atau berstatus *Belum Terdokumentasi*).
-        3. **`kelengkapan_sejarah` ($I_3$):** Bernilai `1` **hanya** bila konteks sejarah/asal-usul penciptaan terdokumentasi di sumber primer/resmi (sekadar klasifikasi inventaris tetap bernilai `0`).
-        4. **`kelengkapan_tercatat_kik` ($I_4$):** Bernilai `1` bila terlacak tercatat spesifik pada Pangkalan Data KIK DJKI (`kikomunal-indonesia.dgip.go.id`).
-        5. **`kelengkapan_sumber_ilmiah` ($I_5$):** Bernilai `1` bila memiliki rujukan primer ber-DOI, KIK DJKI, atau portal resmi pemerintah (`tegalkota.go.id`).
+    st.subheader("Cara menghitung kelengkapan (IKDB)")
+    st.markdown("""
+Tiap motif dicek pada lima hal. Masing-masing bernilai 20%.
 
-        **Keterbatasan & Transparansi Metodologis:** IKDB merupakan **indeks operasional komparatif** (bukan standar baku Kemendikbud/UNESCO) dengan pembobotan setara agar mudah diaudit ulang; penimbangan bobot ahli dapat disesuaikan pada pengembangan lanjutan bersama Dinas Kebudayaan dan pengrajin.
+| Indikator | Dihitung bila |
+|---|---|
+| Nama dan kategori | keduanya teridentifikasi jelas |
+| Filosofi | maknanya dikutip dari jurnal, KIK DJKI, atau portal resmi Pemda/RRI |
+| Sejarah | asal-usulnya ada di sumber primer atau resmi |
+| Tercatat KIK | tercatat spesifik di pangkalan data KIK DJKI |
+| Sumber ilmiah | punya rujukan ber-DOI, KIK DJKI, atau portal pemerintah |
 
-        **Catatan Etika & Privasi:** Mengikuti *Guidebook AI & Coding Dashboard Challenge 2026*, seluruh data pengrajin dianonimkan ke tingkat sentra (`Sentra Bengle`, `Sentra Kota Tegal`, dll.) tanpa menampilkan nama pribadi, nomor telepon, atau alamat rumah.
-        """
-    )
-
-    st.markdown("#### 🗂️ Eksplorasi Dataset Motif (`batik_tegalan_motifs.csv`)")
-    st.dataframe(df_filt, width="stretch", hide_index=True)
-    st.download_button(
-        "⬇️ Unduh Dataset Motif Terfilter (CSV)",
-        data=df_filt.to_csv(index=False).encode("utf-8-sig"),
-        file_name="batik_tegalan_motifs_filtered.csv",
-        mime="text/csv",
-    )
-
-    st.markdown("#### 🔗 Daftar Sumber Ilmiah & Portal Resmi (`batik_tegalan_sources.csv`)")
+IKDB adalah indeks pembanding buatan proyek ini, bukan standar resmi. Bobotnya disamakan agar mudah diperiksa ulang.
+Data pengrajin hanya ditampilkan sampai tingkat sentra, tanpa nama atau kontak pribadi.
+""")
+    st.subheader("Data")
+    with st.expander(f"Dataset motif ({len(df_filt)} baris)"):
+        st.dataframe(df_filt, width="stretch", hide_index=True)
+    st.download_button("Unduh CSV", df_filt.to_csv(index=False).encode("utf-8-sig"),
+                       file_name="batik_tegalan_motifs_filtered.csv", mime="text/csv")
+    st.subheader("Sumber rujukan")
     st.dataframe(df_sources, width="stretch", hide_index=True)
