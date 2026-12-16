@@ -21,53 +21,15 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .main {background-color: #faf7f2;}
-    .hero-box {
-        background: linear-gradient(135deg, #2b1d12 0%, #5c3a21 60%, #8c5a32 100%);
-        color: #fff9f0;
-        padding: 1.4rem 1.8rem;
-        border-radius: 14px;
-        margin-bottom: 1.0rem;
-        border-left: 6px solid #d4a359;
-    }
-    .hero-title {font-size: 1.75rem; font-weight: 800; margin-bottom: 0.2rem;}
-    .hero-sub {font-size: 0.98rem; opacity: 0.92; margin: 0;}
-    .kpi-card {
-        background: #ffffff;
-        padding: 1rem 1.1rem;
-        border-radius: 12px;
-        border: 1px solid #e7dfd3;
-        box-shadow: 0 2px 6px rgba(43,29,18,0.04);
-        min-height: 118px;
-    }
-    .kpi-label {font-size: 0.82rem; color: #6e5a49; font-weight: 600; text-transform: uppercase;}
-    .kpi-value {font-size: 1.65rem; color: #2b1d12; font-weight: 800; margin: 0.15rem 0;}
-    .kpi-note {font-size: 0.78rem; color: #8c5a32;}
-    .insight-card {
-        background: #fffdf9;
-        color: #2b1d12;
-        border-left: 4px solid #8c5a32;
-        padding: 0.85rem 1rem;
-        border-radius: 8px;
-        margin-bottom: 0.6rem;
-        border-top: 1px solid #efe7da;
-        border-right: 1px solid #efe7da;
-        border-bottom: 1px solid #efe7da;
-    }
-    .rec-card {
-        background: #f4f8f4;
-        color: #1b2e1e;
-        border-left: 4px solid #2e6f40;
-        padding: 0.85rem 1rem;
-        border-radius: 8px;
-        margin-bottom: 0.6rem;
-        border-top: 1px solid #dce8dc;
-        border-right: 1px solid #dce8dc;
-        border-bottom: 1px solid #dce8dc;
-    }
-    .badge-ok {background:#e6f4ea; color:#1e7e34; padding:2px 8px; border-radius:12px; font-size:0.78rem; font-weight:700;}
-    .badge-warn {background:#fdecea; color:#b71c1c; padding:2px 8px; border-radius:12px; font-size:0.78rem; font-weight:700;}
-    .badge-kik {background:#e8f0fe; color:#174ea6; padding:2px 8px; border-radius:12px; font-size:0.78rem; font-weight:700;}
+    @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap');
+    h1, h2, h3, h4, .angka {font-family: 'Bricolage Grotesque', sans-serif !important; letter-spacing: -0.01em;}
+    .kepala {border-bottom: 3px solid #1f2a44; padding-bottom: .8rem; margin-bottom: 1rem;}
+    .kepala h1 {font-size: 2.1rem; padding: 0; color: #1f2a44;}
+    .kepala p {margin: .2rem 0 0; color: #5b6170;}
+    .ringkas {font-size: 1.35rem; line-height: 1.6; max-width: 46rem; margin: .8rem 0 1.4rem;}
+    .angka {font-size: 1.7rem; font-weight: 700; color: #a63a2b;}
+    .badge-ok, .badge-warn, .badge-kik {padding: 2px 8px; border-radius: 4px; font-size: .8rem; border: 1px solid currentColor;}
+    .badge-ok {color: #2f6b47;} .badge-warn {color: #a63a2b;} .badge-kik {color: #1f2a44;}
     </style>
     """,
     unsafe_allow_html=True,
@@ -131,7 +93,7 @@ def make_qr_png(url_text: str) -> bytes:
 # Sidebar Controls & Filters (Interactivity Requirement)
 # ---------------------------------------------------------
 with st.sidebar:
-    st.markdown("### 🎛️ Filter & Pengaturan")
+    st.markdown("### Saring motif")
     lang = st.radio("Bahasa Katalog / Catalog Language", ["Indonesia", "English"], horizontal=True)
 
     kat_opts = sorted(df_all["kategori_utama"].unique().tolist())
@@ -175,15 +137,8 @@ df_filt = df_all[
 # Header Hero
 # ---------------------------------------------------------
 st.markdown(
-    """
-    <div class="hero-box">
-        <div class="hero-title">🧵 BATIKVERSE — Digital Heritage & Cultural Analytics Batik Tegalan</div>
-        <p class="hero-sub">
-            Subtema: Pariwisata dan Budaya • Pendekatan: <b>Data → Informasi → Insight → Solusi</b> •
-            Mengukur Kesiapan Digitalisasi &amp; Perlindungan Kekayaan Intelektual Komunal (KIK) Batik Tegalan
-        </p>
-    </div>
-    """,
+    '<div class="kepala"><h1>Batikverse Tegalan</h1>'
+    '<p>Seberapa lengkap cerita di balik motif batik Tegal sudah tercatat?</p></div>',
     unsafe_allow_html=True,
 )
 
@@ -200,222 +155,108 @@ if df_filt.empty:
 # Tabs
 # ---------------------------------------------------------
 tab_dash, tab_cat, tab_ai, tab_data = st.tabs([
-    "📊 Cultural Analytics Dashboard",
-    "🏺 Katalog & QR Heritage",
-    "🤖 AI Cultural & Insight Assistant",
-    "📚 Dataset, Metodologi IKDB & Sumber",
+    "Dashboard",
+    "Katalog & QR Heritage",
+    "Tanya Data",
+    "Metode & Sumber",
 ])
 
 # =========================================================
 # TAB 1: CULTURAL ANALYTICS DASHBOARD
 # =========================================================
 with tab_dash:
-    # KPI Row
     total_m = len(df_filt)
-    pct_fil = df_filt["kelengkapan_filosofi"].mean() * 100
-    pct_sej = df_filt["kelengkapan_sejarah"].mean() * 100
+    n_fil = int(df_filt["kelengkapan_filosofi"].sum())
+    n_sej = int(df_filt["kelengkapan_sejarah"].sum())
     cnt_kik = int(df_filt["kelengkapan_tercatat_kik"].sum())
-    pct_kik = df_filt["kelengkapan_tercatat_kik"].mean() * 100
     avg_ikdb = df_filt["ikdb_skor_persen"].mean()
 
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        st.markdown(
-            f'<div class="kpi-card"><div class="kpi-label">Motif Teranalisis</div>'
-            f'<div class="kpi-value">{total_m} / {len(df_all)}</div>'
-            f'<div class="kpi-note">{df_filt["kategori_utama"].nunique()} kategori utama</div></div>',
-            unsafe_allow_html=True,
-        )
-    with c2:
-        st.markdown(
-            f'<div class="kpi-card"><div class="kpi-label">Rata-rata Skor IKDB</div>'
-            f'<div class="kpi-value">{avg_ikdb:.1f}%</div>'
-            f'<div class="kpi-note">Indeks Kelengkapan Dokumentasi Budaya</div></div>',
-            unsafe_allow_html=True,
-        )
-    with c3:
-        st.markdown(
-            f'<div class="kpi-card"><div class="kpi-label">Filosofi Terverifikasi</div>'
-            f'<div class="kpi-value">{pct_fil:.1f}%</div>'
-            f'<div class="kpi-note">{int(df_filt["kelengkapan_filosofi"].sum())} motif lengkap • Sejarah: {pct_sej:.1f}%</div></div>',
-            unsafe_allow_html=True,
-        )
-    with c4:
-        st.markdown(
-            f'<div class="kpi-card"><div class="kpi-label">Tercatat KIK DJKI</div>'
-            f'<div class="kpi-value">{cnt_kik} ({pct_kik:.1f}%)</div>'
-            f'<div class="kpi-note">{total_m - cnt_kik} motif belum tercatat spesifik</div></div>',
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        f'<div class="ringkas">Dari <span class="angka">{total_m}</span> motif, '
+        f'<span class="angka">{n_fil}</span> sudah punya catatan filosofi, '
+        f'<span class="angka">{n_sej}</span> punya catatan sejarah, dan '
+        f'<span class="angka">{cnt_kik}</span> tercatat di KIK DJKI. '
+        f'Rata-rata kelengkapan dokumentasi (IKDB) <span class="angka">{avg_ikdb:.1f}%</span>.</div>',
+        unsafe_allow_html=True,
+    )
 
-    st.markdown("#### Visualisasi Analitik Dokumentasi Budaya")
-    col_v1, col_v2 = st.columns(2)
+    NILA, MERAH, SOGAN, KOSONG = "#1f2a44", "#a63a2b", "#a8743a", "#e4e2dc"
+    CFG = {"displayModeBar": False}
 
-    # Visualization 1: Distribusi Motif & Kelengkapan Filosofi per Kategori
-    with col_v1:
-        grp1 = (
-            df_filt.groupby(["kategori_utama", "status_filosofi"])
-            .size()
-            .reset_index(name="jumlah")
+    def rapikan(fig, tinggi):
+        fig.update_layout(
+            height=tinggi, margin=dict(t=10, b=10, l=10, r=10),
+            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+            legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, title=None),
         )
-        fig1 = px.bar(
-            grp1,
-            x="kategori_utama",
-            y="jumlah",
-            color="status_filosofi",
-            barmode="stack",
-            text="jumlah",
-            title="1. Motif & Status Filosofi per Kategori",
-            color_discrete_map={"Terdokumentasi": "#2e6f40", "Belum Terdokumentasi": "#c94a38"},
-            labels={"kategori_utama": "", "jumlah": "Jumlah Motif", "status_filosofi": ""},
-        )
-        fig1.update_layout(
-            height=400,
-            margin=dict(t=68, b=40, l=20, r=20),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
-        )
-        fig1.update_xaxes(tickangle=-12)
-        st.plotly_chart(fig1, width="stretch")
+        fig.update_xaxes(showgrid=False, title=None)
+        fig.update_yaxes(showgrid=False, title=None)
+        st.plotly_chart(fig, width="stretch", config=CFG)
 
-    # Visualization 2: Rata-rata IKDB per Kategori
-    with col_v2:
-        grp2 = (
-            df_filt.groupby("kategori_utama")["ikdb_skor_persen"]
-            .mean()
-            .reset_index()
-            .sort_values("ikdb_skor_persen", ascending=True)
-        )
-        fig2 = px.bar(
-            grp2,
-            x="ikdb_skor_persen",
-            y="kategori_utama",
-            orientation="h",
-            text=grp2["ikdb_skor_persen"].round(1).astype(str) + "%",
-            title="2. Rata-rata Skor IKDB per Kategori (%)",
-            color="ikdb_skor_persen",
-            color_continuous_scale="YlOrBr",
-            range_x=[0, 108],
-            labels={"ikdb_skor_persen": "Skor IKDB (%)", "kategori_utama": ""},
-        )
-        fig2.update_traces(textposition="outside")
-        fig2.update_layout(height=400, margin=dict(t=68, b=40, l=20, r=30), coloraxis_showscale=False)
-        st.plotly_chart(fig2, width="stretch")
+    kiri, kanan = st.columns([1.25, 1], gap="large")
 
-    col_v3, col_v4 = st.columns(2)
-
-    # Visualization 3: Unsur Visual & Kategori
-    with col_v3:
-        grp3 = df_filt.groupby(["unsur_visual", "kategori_utama"]).size().reset_index(name="jumlah")
-        fig3 = px.bar(
-            grp3,
-            y="unsur_visual",
-            x="jumlah",
-            color="kategori_utama",
-            orientation="h",
-            text="jumlah",
-            title="3. Komposisi Unsur Visual Batik Tegalan",
-            color_discrete_sequence=["#5c3a21", "#b07d3c", "#2b5c8f"],
-            labels={"unsur_visual": "", "jumlah": "Jumlah Motif", "kategori_utama": ""},
-        )
-        fig3.update_layout(
-            height=430,
-            margin=dict(t=65, b=80, l=20, r=20),
-            legend=dict(orientation="h", yanchor="top", y=-0.16, xanchor="left", x=0),
-        )
-        st.plotly_chart(fig3, width="stretch")
-
-    # Visualization 4: Matriks Kelengkapan 5 Indikator IKDB per Kategori
-    with col_v4:
-        ind_cols = {
-            "kelengkapan_nama_kategori": "Nama/Kat.",
-            "kelengkapan_sejarah": "Sejarah",
-            "kelengkapan_filosofi": "Filosofi",
-            "kelengkapan_sumber_ilmiah": "Sumber",
-            "kelengkapan_tercatat_kik": "KIK DJKI",
+    with kiri:
+        st.subheader("Peta celah tiap motif")
+        st.caption("Kotak gelap berarti sudah tercatat, kotak pucat berarti masih kosong.")
+        ind = {
+            "kelengkapan_nama_kategori": "Nama", "kelengkapan_sejarah": "Sejarah",
+            "kelengkapan_filosofi": "Filosofi", "kelengkapan_sumber_ilmiah": "Sumber",
+            "kelengkapan_tercatat_kik": "KIK",
         }
-        heat_df = df_filt.groupby("kategori_utama")[list(ind_cols.keys())].mean() * 100
-        heat_df = heat_df.rename(columns=ind_cols)
-        fig4 = px.imshow(
-            heat_df.round(1),
-            text_auto=".1f",
-            aspect="auto",
-            color_continuous_scale="YlGnBu",
-            zmin=0,
-            zmax=100,
-            title="4. Kesenjangan 5 Indikator Dokumentasi (%)",
-            labels=dict(x="Komponen", y="", color="%"),
-        )
-        fig4.update_xaxes(dtick=1, tickangle=-15)
-        fig4.update_layout(height=430, margin=dict(t=65, b=80, l=20, r=20))
-        st.plotly_chart(fig4, width="stretch")
+        peta = df_filt.sort_values(["ikdb_skor_persen", "motif_id"], ascending=[False, True])
+        z = peta[list(ind)].values
+        fig = go.Figure(go.Heatmap(
+            z=z, x=list(ind.values()), y=peta["nama_motif"], zmin=0, zmax=1,
+            colorscale=[[0, KOSONG], [1, NILA]], showscale=False, xgap=4, ygap=4,
+            customdata=[["tercatat" if v else "kosong" for v in r] for r in z],
+            hovertemplate="%{y}<br>%{x}: %{customdata}<extra></extra>",
+        ))
+        fig.update_xaxes(side="top")
+        fig.update_yaxes(autorange="reversed", dtick=1)
+        rapikan(fig, max(220, 24 * total_m + 60))
 
-    # Dynamic Insights & Recommendations
-    st.markdown("#### 💡 Insight Utama & Rekomendasi Berbasis Data")
-    ins_col, rec_col = st.columns(2)
+    with kanan:
+        st.subheader("Kelengkapan per kategori")
+        kat = df_filt.groupby("kategori_utama")["ikdb_skor_persen"].mean().sort_values()
+        fig = go.Figure(go.Bar(
+            x=kat.values, y=kat.index, orientation="h", marker_color=SOGAN,
+            text=[f"{v:.1f}%" for v in kat.values], textposition="outside",
+        ))
+        fig.update_xaxes(range=[0, 118], visible=False)
+        fig.update_yaxes(automargin=True)
+        rapikan(fig, 200)
 
-    with ins_col:
-        st.markdown("**Temuan Utama (Otomatis dari Dataset Aktif)**")
-        cat_ikdb = df_filt.groupby("kategori_utama")["ikdb_skor_persen"].mean()
-        lowest_cat = cat_ikdb.idxmin()
-        lowest_val = cat_ikdb.min()
-        highest_cat = cat_ikdb.idxmax()
-        highest_val = cat_ikdb.max()
-        missing_fil_df = df_filt[df_filt["kelengkapan_filosofi"] == 0]
-        top_vis = df_filt["unsur_visual"].value_counts().idxmax()
-        top_vis_cnt = int(df_filt["unsur_visual"].value_counts().max())
+        st.subheader("Status filosofi")
+        g = df_filt.groupby(["kategori_utama", "status_filosofi"]).size().reset_index(name="jumlah")
+        fig = px.bar(g, y="kategori_utama", x="jumlah", color="status_filosofi", orientation="h", text="jumlah",
+                     color_discrete_map={"Terdokumentasi": NILA, "Belum Terdokumentasi": MERAH})
+        fig.update_yaxes(automargin=True)
+        rapikan(fig, 230)
 
-        st.markdown(
-            f'<div class="insight-card"><b>Insight 1 — Paradoks Dokumentasi:</b> Kategori <b>{lowest_cat}</b> '
-            f'memiliki skor IKDB rata-rata terendah (<b>{lowest_val:.1f}%</b>) dibanding <b>{highest_cat}</b> '
-            f'(<b>{highest_val:.1f}%</b>). Terdapat <b>{len(missing_fil_df)} motif</b> yang namanya sudah tercatat '
-            f'dalam inventaris literatur tetapi filosofinya belum terdokumentasi di sumber terbuka.</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            f'<div class="insight-card"><b>Insight 2 — Kesenjangan Pencatatan KIK DJKI:</b> Dari <b>{total_m} motif</b> '
-            f'teranalisis, baru <b>{cnt_kik} motif ({pct_kik:.1f}%)</b> yang terlacak spesifik pada pencatatan Kekayaan '
-            f'Intelektual Komunal (KIK) DJKI, menyisakan <b>{total_m - cnt_kik} motif</b> rentan terhadap klaim komersial pihak luar.</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            f'<div class="insight-card"><b>Insight 3 — Identitas Ekologis Pesisir:</b> Unsur visual didominasi oleh '
-            f'<b>{top_vis}</b> (<b>{top_vis_cnt} motif</b>, {top_vis_cnt/total_m*100:.1f}%), mencerminkan kuatnya '
-            f'kearifan lokal agraris dan pesisir Tegal di luar pakem geometris keraton.</div>',
-            unsafe_allow_html=True,
-        )
+        st.subheader("Unsur visual")
+        vis = df_filt["unsur_visual"].value_counts().sort_values()
+        fig = go.Figure(go.Bar(x=vis.values, y=vis.index, orientation="h", marker_color=NILA,
+                               text=vis.values, textposition="auto"))
+        fig.update_xaxes(visible=False)
+        fig.update_yaxes(automargin=True)
+        rapikan(fig, 60 + 34 * len(vis))
 
-    with rec_col:
-        st.markdown("**Rekomendasi Solusi Terarah**")
-        gap_names = ", ".join(missing_fil_df["nama_motif"].head(5).tolist()) if not missing_fil_df.empty else "Seluruh motif terfilter sudah lengkap"
-        st.markdown(
-            f'<div class="rec-card"><b>Rekomendasi 1 — Prioritas Wawancara Lapangan Berbasis Gap IKDB:</b> '
-            f'Tim peneliti/Dinas Kebudayaan sebaiknya memprioritaskan verifikasi filosofi bersama maestro sentra Bengle &amp; '
-            f'Kalinyamat pada motif ber-IKDB rendah, khususnya: <i>{gap_names}</i>.</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            f'<div class="rec-card"><b>Rekomendasi 2 — Akselerasi Pendaftaran KIK &amp; Indikasi Geografis:</b> '
-            f'Gunakan dataset terverifikasi ini sebagai lampiran pengajuan KIK kolektif dan Indikasi Geografis (IG) '
-            f'untuk <b>{total_m - cnt_kik} motif</b> yang belum tercatat spesifik di DJKI.</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            '<div class="rec-card"><b>Rekomendasi 3 — Adopsi Label QR Heritage Dwibahasa di Sentra IKM:</b> '
-            'Pasang QR Code dari modul Katalog BATIKVERSE pada kemasan kain ~150+ IKM binaan Tegal untuk mengedukasi '
-            'wisatawan domestik/mancanegara sekaligus mengumpulkan analitik minat pengunjung secara nyata.</div>',
-            unsafe_allow_html=True,
-        )
+    st.subheader("Yang perlu dikerjakan")
+    kosong = df_filt[df_filt["kelengkapan_filosofi"] == 0]["nama_motif"].tolist()
+    if kosong:
+        st.markdown(f"**Gali filosofi {len(kosong)} motif lewat wawancara pengrajin:** {', '.join(kosong)}.")
+    if total_m > cnt_kik:
+        st.markdown(f"**Telusuri dan ajukan pencatatan KIK** untuk {total_m - cnt_kik} motif yang belum tercatat spesifik di DJKI.")
+    st.markdown("**Pasang label QR di sentra batik** agar pengunjung bisa membaca cerita motif langsung dari kainnya.")
 
-    # Gap prioritization table
-    st.markdown("#### 📋 Daftar Prioritas Digitalisasi Motif (Diurutkan dari IKDB Terendah)")
-    prio_cols = [
-        "motif_id", "nama_motif", "kategori_utama", "unsur_visual",
-        "status_filosofi", "status_sejarah", "status_kik_dgip",
-        "tingkat_validasi_sumber", "ikdb_skor_persen"
-    ]
-    prio_cols = [c for c in prio_cols if c in df_filt.columns]
-    prio_df = df_filt[prio_cols].sort_values(["ikdb_skor_persen", "motif_id"])
-    st.dataframe(prio_df, width="stretch", hide_index=True)
+    with st.expander("Lihat tabel prioritas lengkap"):
+        cols = ["nama_motif", "kategori_utama", "status_filosofi", "status_sejarah", "status_kik_dgip", "ikdb_skor_persen"]
+        st.dataframe(df_filt.sort_values(["ikdb_skor_persen", "motif_id"])[cols], width="stretch", hide_index=True,
+                     column_config={
+                         "nama_motif": "Motif", "kategori_utama": "Kategori", "status_filosofi": "Filosofi",
+                         "status_sejarah": "Sejarah", "status_kik_dgip": "KIK DJKI",
+                         "ikdb_skor_persen": st.column_config.ProgressColumn("IKDB", min_value=0, max_value=100, format="%.0f%%"),
+                     })
 
 # =========================================================
 # TAB 2: DIGITAL HERITAGE CATALOG & QR CODE
