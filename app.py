@@ -282,6 +282,21 @@ with tab_cat:
     with utama:
         st.markdown(f'<div class="motif">{e("nama_motif")}</div>'
                     f'<div class="info">{e("kategori_utama")}, {e("unsur_visual")}</div>', unsafe_allow_html=True)
+        img_url = "" if pd.isna(row.get("image_url")) else str(row.get("image_url", "")).strip()
+        if img_url.startswith("http"):
+            foto_src = "" if pd.isna(row.get("sumber_foto")) else str(row.get("sumber_foto", "")).strip()
+            st.image(
+                img_url,
+                width=420,
+                caption=f"{'Photo source' if en else 'Sumber foto'}: {foto_src}" if foto_src else None,
+            )
+        else:
+            no_foto = (
+                "Verified motif photo is not yet available in open official archives."
+                if en
+                else "Foto motif terverifikasi belum tersedia di arsip resmi terbuka."
+            )
+            st.markdown(f'<div class="hampa" style="margin-bottom:1rem;">{no_foto}</div>', unsafe_allow_html=True)
         HEX = {"sogan": "#8b5a2b", "biru": "#27477a", "merah bata": "#a4492f", "merah": "#8e2a22",
                "kuning": "#d3a53a", "hijau": "#3d6b4f", "cokelat": "#6b4a32", "hitam": "#1c1b1f",
                "putih": "#f4f1e8", "gelap": "#27242c"}
